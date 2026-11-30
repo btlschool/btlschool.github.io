@@ -83,25 +83,38 @@ function da(s){return '<span class="amt">'+esc(String(s).replace(/ /g,' '))+' D
 function store(k,v){try{if(v===undefined)return sessionStorage.getItem(k);if(v===null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v)}catch(e){return null}}
 function toast(m,bad){var t=$('toast');t.textContent=m;t.className=bad?'err':'';clearTimeout(toast.h);toast.h=setTimeout(function(){t.className='hidden'},3200)}
 function busy(on){$('ov').classList.toggle('hidden',!on)}
-var FE_VER='2026.11.30.2',BEV='',LAST=null;
+var FE_VER='2026.11.30.3',BEV='',LAST=null,BATCH=[];
 var READ_={staff_inbox:1,staff_schedule_board:1,staff_payment_list:1,staff_outreach_list:1,staff_stops_list:1,staff_accounts_list:1,staff_settings_get:1,staff_notif_list:1,staff_src_stats:1,staff_kpis:1,staff_avail_missing:1},CACHE={};
-function api(action,data,silent){
+function persist(){try{store('cache',JSON.stringify(CACHE))}catch(e){}}
+function restoreCache(){try{var c=JSON.parse(store('cache')||'{}');if(c&&typeof c==='object')CACHE=c}catch(e){CACHE={}}}
+var REFRESHING={},VIEWS={};
+/** يعيد رسم الشاشة الحالية بصمت عند وصول بيانات أحدث، دون مقاطعة نافذة مفتوحة أو كتابة. */
+function softRefresh(){clearTimeout(softRefresh.h);softRefresh.h=setTimeout(function(){
+  var ae=document.activeElement,typing=ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName);
+  if(!TAB||!VIEWS[TAB]||!$('modal').classList.contains('hidden')||typing)return;
+  var y=window.scrollY;VIEWS[TAB]();setTimeout(function(){window.scrollTo(0,y)},60)},350)}
+/** قراءة: الحديثة (أقل من 45 ث) فورا؛ القديمة (حتى 6 ساعات) تُعرض فورا وتُحدَّث في الخلفية؛ وإلا من الخادم. */
+function api(action,data,silent,noBg){
   var ck=action+'|'+JSON.stringify(data||{}),hit=READ_[action]&&CACHE[ck];
-  if(hit&&Date.now()-hit.t<45000)return Promise.resolve(JSON.parse(hit.v));
-  return api0(action,data,silent).then(function(x){if(READ_[action])CACHE[ck]={t:Date.now(),v:JSON.stringify(x)};else CACHE={};return x});
+  if(hit){var age=Date.now()-hit.t;
+    if(age<45000)return Promise.resolve(JSON.parse(hit.v));
+    if(age<21600000){if(!noBg&&!REFRESHING[ck]){REFRESHING[ck]=1;api0(action,data,true).then(function(x){var v=JSON.stringify(x);var ch=v!==hit.v;CACHE[ck]={t:Date.now(),v:v};persist();if(ch)softRefresh()}).catch(function(){}).then(function(){delete REFRESHING[ck]})}
+      return Promise.resolve(JSON.parse(hit.v))}}
+  return api0(action,data,silent).then(function(x){if(READ_[action]){CACHE[ck]={t:Date.now(),v:JSON.stringify(x)};persist()}else{CACHE={};persist()}return x});
 }
 /** يجلب عدة قراءات في طلب واحد ويملأ الذاكرة المؤقتة، فتفتح الشاشات التالية فورا. */
 function warm(list,silent){
   if(DEMO||!list.length)return Promise.resolve();
+  var ch=false;
   return api0('staff_batch',{calls:list.map(function(c){return {a:c[0],d:c[1]||{}}})},silent).then(function(o){
-    o.forEach(function(r,i){if(r&&r.ok)CACHE[list[i][0]+'|'+JSON.stringify(list[i][1]||{})]={t:Date.now(),v:JSON.stringify(r.result)}})}).catch(function(){})}
+    BATCH=[];o.forEach(function(r,i){BATCH.push(list[i][0].replace('staff_','')+' '+(r&&r.ok?((r.ms||0)/1000).toFixed(1):'خطأ'));if(r&&r.ok){var k=list[i][0]+'|'+JSON.stringify(list[i][1]||{}),v=JSON.stringify(r.result);if(!CACHE[k]||CACHE[k].v!==v)ch=true;CACHE[k]={t:Date.now(),v:v}}});persist();return ch}).catch(function(){return false})}
 function warmList(){var r=STAFF&&STAFF.role,L=[];
   if(r!=='finance')L.push(['staff_schedule_board',{}],['staff_schedule_board',TF]);
   if(r==='admin')L.push(['staff_kpis',{}],['staff_src_stats',{}]);
   if(r==='admin'||r==='finance')L.push(['staff_payment_list'],['staff_accounts_list']);
   if(r==='admin'||r==='support')L.push(['staff_outreach_list'],['staff_stops_list']);
   return L.slice(0,8)}
-function verLine(){return '<div class="mute" style="text-align:center;margin:18px 0 4px;font-size:11px">الواجهة '+FE_VER+(BEV?' · الخادم '+esc(BEV):'')+(LAST?' · آخر طلب '+(LAST.rtt/1000).toFixed(1)+' ث'+(LAST.ms!=null?' (الخادم '+(LAST.ms/1000).toFixed(1)+' ث)':''):'')+'</div>'}
+function verLine(){return '<div class="mute" style="text-align:center;margin:18px 0 4px;font-size:11px">الواجهة '+FE_VER+(BEV?' · الخادم '+esc(BEV):'')+(LAST?' · آخر طلب '+(LAST.rtt/1000).toFixed(1)+' ث'+(LAST.ms!=null?' (الخادم '+(LAST.ms/1000).toFixed(1)+' ث)':''):'')+(BATCH.length?'<br>تفصيل الخادم بالثواني: '+BATCH.join(' · '):'')+'</div>'}
 /** (قديم) يجلب شاشات التبويبات مسبقا في الخلفية فتفتح فورا. */
 function prefetch(){var r=STAFF&&STAFF.role,m={pay:'staff_payment_list',contact:'staff_outreach_list',stops:'staff_stops_list',acc:'staff_accounts_list'};
   navFor().tabs.forEach(function(t,i){setTimeout(function(){var a=m[t[0]];(a?api(a,undefined,true):t[0]==='times'?api('staff_schedule_board',TF,true):Promise.resolve()).catch(function(){})},400+i*350)})}
@@ -121,7 +134,7 @@ function closeModal(){$('modal').classList.add('hidden');$('mbody').innerHTML=''
 $('modal').addEventListener('click',function(e){if(e.target===this)closeModal()});
 
 // ---------- الدخول ----------
-function logout(expired){TOK='';CACHE={};STAFF=null;store('t',null);$('app').classList.add('hidden');showLogin(expired?ERR.unauthorized:'')}
+function logout(expired){TOK='';CACHE={};store('cache',null);STAFF=null;store('t',null);$('app').classList.add('hidden');showLogin(expired?ERR.unauthorized:'')}
 function showLogin(msg){
   $('login').classList.remove('hidden');$('lmsg').textContent=msg||'';
   if(!CFG.googleClientId||!CFG.apiUrl){$('lmsg').textContent='لم يُضبط الربط بعد (apiUrl / googleClientId في config.js).';return}
@@ -162,7 +175,7 @@ function renderNav(){
 function moreSheet(groups){
   ask(groups.map(function(g){return '<div class="mute" style="font-weight:800;margin:10px 2px 6px">'+esc(g[0])+'</div>'+g[1].map(function(i){var soon=!!i[2];return '<button class="mi" data-g="'+i[0]+'"'+(soon?' disabled':'')+'><svg viewBox="0 0 24 24">'+(ICON[i[0]]||'')+'</svg>'+esc(i[1])+(soon?'<em>'+esc(i[2])+'</em>':'')+'</button>'}).join('')}).join(''),function(m){
     Array.prototype.forEach.call(m.querySelectorAll('[data-g]:not([disabled])'),function(b){b.onclick=function(){closeModal();go(b.getAttribute('data-g'))}})})}
-function go(t){if(t==='inbox'||t==='today')t='home';TAB=t;var f={home:vHome,offers:vOffers,pay:vPay,contact:vContact,stops:vStops,times:vTimes,acc:vAcc,notif:vNotif,settings:vSettings}[t];$('title').textContent=TITLES[t]||'';renderNav();$('view').innerHTML='<div class="skl"><i></i><i></i><i></i><i></i></div>';window.scrollTo(0,0);f()}
+function go(t){VIEWS={home:vHome,offers:vOffers,pay:vPay,contact:vContact,stops:vStops,times:vTimes,acc:vAcc,notif:vNotif,settings:vSettings};if(t==='inbox'||t==='today')t='home';TAB=t;var f={home:vHome,offers:vOffers,pay:vPay,contact:vContact,stops:vStops,times:vTimes,acc:vAcc,notif:vNotif,settings:vSettings}[t];$('title').textContent=TITLES[t]||'';renderNav();$('view').innerHTML='<div class="skl"><i></i><i></i><i></i><i></i></div>';window.scrollTo(0,0);f()}
 function start(){
   if(DEMO)BEV='تجريبي';else if(!BEV&&CFG.apiUrl)fetch(CFG.apiUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'ping'})}).then(function(r){return r.json()}).then(function(j){BEV=(j&&j.version)||''}).catch(function(){});
   $('login').classList.add('hidden');$('app').classList.remove('hidden');$('who').textContent=(STAFF&&STAFF.name)||'';
@@ -176,8 +189,9 @@ function fmtDA(n){var x=Math.round(+n||0).toString().replace(/\B(?=(\d{3})+(?!\d
 function hk(c,v,l,sub,go){return '<button class="hk h'+c+'" '+(go?'data-g="'+go+'"':'')+'><b>'+v+'</b><span>'+esc(l)+'</span>'+(sub?'<i>'+esc(sub)+'</i>':'')+'</button>'}
 function vHome(){
   var i=INBOX||{},r=STAFF&&STAFF.role,isA=r==='admin';
-  warm(warmList()).then(function(){
-  var jobs=[(r==='finance'?Promise.resolve(null):api('staff_schedule_board',{},true).catch(function(){return null})),isA?api('staff_kpis',{},true).catch(function(){return null}):Promise.resolve(null),isA?api('staff_src_stats',{},true).catch(function(){return null}):Promise.resolve(null)];
+  var wl=warmList(),ent=function(c){return CACHE[c[0]+'|'+JSON.stringify(c[1]||{})]},haveAll=wl.every(ent),fresh=wl.every(function(c){var e=ent(c);return e&&Date.now()-e.t<45000});
+  (fresh?Promise.resolve():haveAll?(warm(wl,true).then(function(ch){if(ch)softRefresh()}),Promise.resolve()):warm(wl)).then(function(){
+  var jobs=[(r==='finance'?Promise.resolve(null):api('staff_schedule_board',{},true,true).catch(function(){return null})),isA?api('staff_kpis',{},true,true).catch(function(){return null}):Promise.resolve(null),isA?api('staff_src_stats',{},true,true).catch(function(){return null}):Promise.resolve(null)];
   Promise.all(jobs).then(function(x){
     var b=x[0],k=x[1],src=x[2],kp=[],al=[];
     var gs=b?b.groups.filter(function(g){return g.status!=='cancelled'&&!g.closed}):[],cap=0,mem=0,notimes=0;
@@ -443,7 +457,7 @@ function vSettings(){
     $('drole').onchange=function(){BTLDEMO.role(this.value);INBOX=null;CACHE={};STAFF=BTLDEMO.role();start()};
     var b=document.createElement('div');b.style.cssText='background:#FFF7D6;color:#7A5B00;text-align:center;font-size:12px;padding:4px';b.textContent='وضع تجريبي: بيانات وهمية، لا شيء يُحفظ';document.body.insertBefore(b,document.body.firstChild);
     return start()}
-  var t=store('t');if(t){TOK=t;busy(true);api('staff_inbox',{},true).then(function(x){busy(false);INBOX=x;STAFF=x.staff;start()},function(){busy(false);showLogin('')})}else showLogin('')})();
+  var t=store('t');if(t){TOK=t;restoreCache();busy(true);api('staff_inbox',{},true).then(function(x){busy(false);INBOX=x;STAFF=x.staff;start()},function(){busy(false);showLogin('')})}else showLogin('')})();
 })();
 </script>
 </body>
