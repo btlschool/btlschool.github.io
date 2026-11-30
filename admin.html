@@ -83,11 +83,21 @@ function da(s){return '<span class="amt">'+esc(String(s).replace(/ /g,' '))+' D
 function store(k,v){try{if(v===undefined)return sessionStorage.getItem(k);if(v===null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v)}catch(e){return null}}
 function toast(m,bad){var t=$('toast');t.textContent=m;t.className=bad?'err':'';clearTimeout(toast.h);toast.h=setTimeout(function(){t.className='hidden'},3200)}
 function busy(on){$('ov').classList.toggle('hidden',!on)}
-var FE_VER='2026.11.30.3',BEV='',LAST=null,BATCH=[];
+var FE_VER='2026.11.30.4',BEV='',LAST=null,BATCH=[];
 var READ_={staff_inbox:1,staff_schedule_board:1,staff_payment_list:1,staff_outreach_list:1,staff_stops_list:1,staff_accounts_list:1,staff_settings_get:1,staff_notif_list:1,staff_src_stats:1,staff_kpis:1,staff_avail_missing:1},CACHE={};
 function persist(){try{store('cache',JSON.stringify(CACHE))}catch(e){}}
 function restoreCache(){try{var c=JSON.parse(store('cache')||'{}');if(c&&typeof c==='object')CACHE=c}catch(e){CACHE={}}}
 var REFRESHING={},VIEWS={};
+var BATCHOK_={staff_inbox:1,staff_schedule_board:1,staff_payment_list:1,staff_outreach_list:1,staff_stops_list:1,staff_accounts_list:1,staff_src_stats:1,staff_kpis:1,staff_avail_missing:1},PENDING={},WARMING=null;
+/** التحديث الصامت: تُجمَّع كل القراءات القديمة في طلب جامع واحد بدل طلبات متزامنة كثيرة. */
+function queueRefresh(action,data,ck,old){
+  if(!BATCHOK_[action]){if(REFRESHING[ck])return;REFRESHING[ck]=1;api0(action,data,true).then(function(x){var v=JSON.stringify(x);CACHE[ck]={t:Date.now(),v:v};persist();if(v!==old)softRefresh()}).catch(function(){}).then(function(){delete REFRESHING[ck]});return}
+  PENDING[ck]=[action,data||{}];clearTimeout(queueRefresh.h);queueRefresh.h=setTimeout(flushRefresh,300)}
+function flushRefresh(){
+  if(WARMING){queueRefresh.h=setTimeout(flushRefresh,1500);return}
+  var l=Object.keys(PENDING).map(function(k){return PENDING[k]}).slice(0,8);PENDING={};if(!l.length)return;
+  WARMING=warm(l,true).then(function(ch){WARMING=null;if(ch)softRefresh()},function(){WARMING=null})}
+
 /** يعيد رسم الشاشة الحالية بصمت عند وصول بيانات أحدث، دون مقاطعة نافذة مفتوحة أو كتابة. */
 function softRefresh(){clearTimeout(softRefresh.h);softRefresh.h=setTimeout(function(){
   var ae=document.activeElement,typing=ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName);
@@ -98,8 +108,7 @@ function api(action,data,silent,noBg){
   var ck=action+'|'+JSON.stringify(data||{}),hit=READ_[action]&&CACHE[ck];
   if(hit){var age=Date.now()-hit.t;
     if(age<45000)return Promise.resolve(JSON.parse(hit.v));
-    if(age<21600000){if(!noBg&&!REFRESHING[ck]){REFRESHING[ck]=1;api0(action,data,true).then(function(x){var v=JSON.stringify(x);var ch=v!==hit.v;CACHE[ck]={t:Date.now(),v:v};persist();if(ch)softRefresh()}).catch(function(){}).then(function(){delete REFRESHING[ck]})}
-      return Promise.resolve(JSON.parse(hit.v))}}
+    if(age<21600000){if(!noBg)queueRefresh(action,data,ck,hit.v);return Promise.resolve(JSON.parse(hit.v))}}
   return api0(action,data,silent).then(function(x){if(READ_[action]){CACHE[ck]={t:Date.now(),v:JSON.stringify(x)};persist()}else{CACHE={};persist()}return x});
 }
 /** يجلب عدة قراءات في طلب واحد ويملأ الذاكرة المؤقتة، فتفتح الشاشات التالية فورا. */
@@ -190,7 +199,7 @@ function hk(c,v,l,sub,go){return '<button class="hk h'+c+'" '+(go?'data-g="'+go+
 function vHome(){
   var i=INBOX||{},r=STAFF&&STAFF.role,isA=r==='admin';
   var wl=warmList(),ent=function(c){return CACHE[c[0]+'|'+JSON.stringify(c[1]||{})]},haveAll=wl.every(ent),fresh=wl.every(function(c){var e=ent(c);return e&&Date.now()-e.t<45000});
-  (fresh?Promise.resolve():haveAll?(warm(wl,true).then(function(ch){if(ch)softRefresh()}),Promise.resolve()):warm(wl)).then(function(){
+  (fresh?Promise.resolve():haveAll?(wl.forEach(function(c){var e=ent(c);if(Date.now()-e.t>=45000)queueRefresh(c[0],c[1],c[0]+'|'+JSON.stringify(c[1]||{}),e.v)}),Promise.resolve()):warm(wl)).then(function(){
   var jobs=[(r==='finance'?Promise.resolve(null):api('staff_schedule_board',{},true,true).catch(function(){return null})),isA?api('staff_kpis',{},true,true).catch(function(){return null}):Promise.resolve(null),isA?api('staff_src_stats',{},true,true).catch(function(){return null}):Promise.resolve(null)];
   Promise.all(jobs).then(function(x){
     var b=x[0],k=x[1],src=x[2],kp=[],al=[];
