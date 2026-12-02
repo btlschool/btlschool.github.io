@@ -47,6 +47,7 @@ details{background:#fff;border:1px solid var(--line);border-radius:14px;margin-b
 .hg{--hc:#1FA14A}.ho{--hc:#F59E0B}.hr{--hc:#E5484D}.hn{--hc:#B9B6DA}
 .hal{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-inline-start:5px solid var(--hc);border-radius:12px;padding:10px 12px;margin-bottom:8px;width:100%;font:inherit;text-align:start;color:var(--ink)}.hal small{display:block;color:var(--mute)}.hal .go{background:var(--brand);color:#fff;border-radius:10px;padding:7px 14px;font-weight:700}
 .skl{display:grid;gap:10px}.skl i{display:block;height:64px;border-radius:14px;background:linear-gradient(90deg,#ECEAFF 25%,#F7F6FF 50%,#ECEAFF 75%);background-size:300% 100%;animation:skl 1.1s linear infinite}.skl i:first-child{height:84px}@keyframes skl{from{background-position:100% 0}to{background-position:0 0}}
+.brow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line,#e6e6f0)}.sw{display:inline-flex;align-items:center;gap:8px;cursor:pointer;flex-shrink:0;margin:0}.sw input{position:absolute;opacity:0;width:0;height:0}.sw .sl{width:44px;height:26px;border-radius:13px;background:#c9c9d8;position:relative;transition:background .2s}.sw .sl:after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s}.sw input:checked+.sl{background:var(--ok,#1a9e5c)}.sw input:checked+.sl:after{left:21px}.sw .st{font-size:12px;min-width:44px}
 </style>
 </head>
 <body>
@@ -83,7 +84,7 @@ function da(s){return '<span class="amt">'+esc(String(s).replace(/ /g,' '))+' D
 function store(k,v){try{if(v===undefined)return sessionStorage.getItem(k);if(v===null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v)}catch(e){return null}}
 function toast(m,bad){var t=$('toast');t.textContent=m;t.className=bad?'err':'';clearTimeout(toast.h);toast.h=setTimeout(function(){t.className='hidden'},3200)}
 function busy(on){$('ov').classList.toggle('hidden',!on)}
-var FE_VER='2026.12.02.2',BEV='',LAST=null,BATCH=[];
+var FE_VER='2026.12.02.3',BEV='',LAST=null,BATCH=[];
 var READ_={staff_inbox:1,staff_schedule_board:1,staff_payment_list:1,staff_outreach_list:1,staff_stops_list:1,staff_accounts_list:1,staff_settings_get:1,staff_notif_list:1,staff_src_stats:1,staff_kpis:1,staff_avail_missing:1},CACHE={};
 function persist(){try{store('cache',JSON.stringify(CACHE))}catch(e){}}
 function restoreCache(){try{var c=JSON.parse(store('cache')||'{}');if(c&&typeof c==='object')CACHE=c}catch(e){CACHE={}}}
@@ -449,13 +450,14 @@ function vNotif(){
 function vSettings(){
   api('staff_settings_get').then(function(groups){
     var h=groups.map(function(g,gi){return '<details'+(gi===0?' open':'')+'><summary>'+esc(g.title)+'</summary>'+g.items.map(function(it){
-      var f=it.kind==='json'?'<textarea data-k="'+esc(it.key)+'" data-d="'+esc(it.value)+'">'+esc(it.value)+'</textarea>':'<input data-k="'+esc(it.key)+'" data-d="'+esc(it.value)+'" class="'+(it.kind==='number'?'ltr':'')+'" '+(it.kind==='number'?'inputmode="decimal"':'')+' value="'+esc(it.value)+'">';
-      return '<label>'+esc(it.label)+'</label>'+f}).join('')+'<div style="height:12px"></div></details>'}).join('');
+      var f=it.kind==='bool'?'<label class="sw"><input type="checkbox" data-k="'+esc(it.key)+'" data-d="'+esc(it.value)+'" data-b="1"'+(it.value==='1'?' checked':'')+'><span class="sl"></span><b class="st">'+(it.value==='1'?'مفعّل':'متوقف')+'</b></label>':it.kind==='json'?'<textarea data-k="'+esc(it.key)+'" data-d="'+esc(it.value)+'">'+esc(it.value)+'</textarea>':'<input data-k="'+esc(it.key)+'" data-d="'+esc(it.value)+'" class="'+(it.kind==='number'?'ltr':'')+'" '+(it.kind==='number'?'inputmode="decimal"':'')+' value="'+esc(it.value)+'">';
+      return (it.kind==='bool'?'<div class="brow"><span>'+esc(it.label)+'</span>'+f+'</div>':'<label>'+esc(it.label)+'</label>'+f)}).join('')+'<div style="height:12px"></div></details>'}).join('');
     var dz=(STAFF&&STAFF.role)==='admin'?'<div class="card" style="border-color:var(--bad);margin-top:14px"><b style="color:var(--bad)">تصفير البيانات</b><p class="mute" style="margin:6px 0 10px">يمسح كل المشاركين والاختبارات والطلبات والمدفوعات والسجل المالي ويُبقي الإعدادات والموظفين والأساتذة وحسابات الدفع وبنك الأسئلة. تُحفظ نسخة احتياطية كاملة في Drive قبل المسح، ويُقفل الزر بعد الاستعمال.</p><button class="btn bad" id="rst">تصفير البيانات…</button></div>':'';
     $('view').innerHTML=h+'<div class="btns"><button class="btn" id="save">حفظ التغييرات</button></div>'+dz;
+    Array.prototype.forEach.call($('view').querySelectorAll('[data-b]'),function(e){e.onchange=function(){e.parentNode.querySelector('.st').textContent=e.checked?'مفعّل':'متوقف'}});
     if($('rst'))$('rst').onclick=resetAsk;
     $('save').onclick=function(){
-      var ch={};Array.prototype.forEach.call($('view').querySelectorAll('[data-k]'),function(e){if(e.value!==e.getAttribute('data-d'))ch[e.getAttribute('data-k')]=e.value});
+      var ch={};Array.prototype.forEach.call($('view').querySelectorAll('[data-k]'),function(e){var v=e.getAttribute('data-b')?(e.checked?'1':'0'):e.value;if(v!==e.getAttribute('data-d'))ch[e.getAttribute('data-k')]=v});
       if(!Object.keys(ch).length)return toast('لا توجد تغييرات');
       api('staff_settings_set',{changes:ch}).then(function(r){toast('تم الحفظ ('+r.saved+')');vSettings()},fail)};
   },fail)
