@@ -77,14 +77,14 @@ details{background:#fff;border:1px solid var(--line);border-radius:14px;margin-b
 (function(){
 'use strict';
 var DEMO=!!(window.BTLDEMO&&BTLDEMO.on),CFG=window.BTL_CONFIG||{},TOK='',STAFF=null,TAB='inbox',INBOX=null;
-var ERR={reset_locked:'التصفير مقفل. فعّله من الإعدادات ثم «تصفير البيانات» (القيمة 1)',bad_confirm:'العبارة غير مطابقة',backup_failed:'تعذر إنشاء النسخة الاحتياطية فلم يُمسح شيء. حاول مجددا',bad_ccp:'رقم CCP غير صالح (أرقام فقط)',bad_rip:'RIP يجب أن يكون 20 رقما',account_exists:'هذا الحساب مسجل من قبل',last_active_account:'لا يمكن إيقاف آخر حساب مفعّل',bad_value:'قيمة غير صالحة',unauthorized:'انتهت الجلسة، سجّل الدخول من جديد',forbidden:'لا تملك صلاحية هذا الإجراء',bad_credentials:'هذا الحساب غير معتمد في الإدارة',not_found:'العنصر غير موجود أو أُغلق',not_allowed:'تمت معالجته من إداري آخر',note_required:'اكتب سبب الرفض',telegram_not_linked:'حساب تلغرام غير مربوط، استخدم واتساب',bad_value:'قيمة غير صالحة',auth_not_ready:'تسجيل الدخول غير مهيأ بعد',rate_limited:'محاولات كثيرة، انتظر قليلا',maintenance:'المنصة في الصيانة',network:'تعذر الاتصال، تحقق من الشبكة'};
+var ERR={bad_email:'البريد غير صالح',email_taken:'هذا البريد مستعمل لعضو آخر',last_admin:'لا يمكن إيقاف آخر مدير',teacher_taken:'هذا الأستاذ مرتبط بحساب آخر',account_taken:'هذا الحساب يديره عضو آخر',reset_locked:'التصفير مقفل. فعّله من الإعدادات ثم «تصفير البيانات» (القيمة 1)',bad_confirm:'العبارة غير مطابقة',backup_failed:'تعذر إنشاء النسخة الاحتياطية فلم يُمسح شيء. حاول مجددا',bad_ccp:'رقم CCP غير صالح (أرقام فقط)',bad_rip:'RIP يجب أن يكون 20 رقما',account_exists:'هذا الحساب مسجل من قبل',last_active_account:'لا يمكن إيقاف آخر حساب مفعّل',bad_value:'قيمة غير صالحة',unauthorized:'انتهت الجلسة، سجّل الدخول من جديد',forbidden:'لا تملك صلاحية هذا الإجراء',bad_credentials:'هذا الحساب غير معتمد في الإدارة',not_found:'العنصر غير موجود أو أُغلق',not_allowed:'تمت معالجته من إداري آخر',note_required:'اكتب سبب الرفض',telegram_not_linked:'حساب تلغرام غير مربوط، استخدم واتساب',bad_value:'قيمة غير صالحة',auth_not_ready:'تسجيل الدخول غير مهيأ بعد',rate_limited:'محاولات كثيرة، انتظر قليلا',maintenance:'المنصة في الصيانة',network:'تعذر الاتصال، تحقق من الشبكة'};
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function da(s){return '<span class="amt">'+esc(String(s).replace(/ /g,' '))+' DA</span>'}
 function store(k,v){try{if(v===undefined)return sessionStorage.getItem(k);if(v===null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v)}catch(e){return null}}
 function toast(m,bad){var t=$('toast');t.textContent=m;t.className=bad?'err':'';clearTimeout(toast.h);toast.h=setTimeout(function(){t.className='hidden'},3200)}
 function busy(on){$('ov').classList.toggle('hidden',!on)}
-var FE_VER='2026.12.02.3',BEV='',LAST=null,BATCH=[];
+var FE_VER='2026.12.02.4',BEV='',LAST=null,BATCH=[];
 var READ_={staff_inbox:1,staff_schedule_board:1,staff_payment_list:1,staff_outreach_list:1,staff_stops_list:1,staff_accounts_list:1,staff_settings_get:1,staff_notif_list:1,staff_src_stats:1,staff_kpis:1,staff_avail_missing:1},CACHE={};
 function persist(){try{store('cache',JSON.stringify(CACHE))}catch(e){}}
 function restoreCache(){try{var c=JSON.parse(store('cache')||'{}');if(c&&typeof c==='object')CACHE=c}catch(e){CACHE={}}}
@@ -161,14 +161,14 @@ $('out').onclick=function(){var t=TOK;api('staff_logout',{},true).then(function(
 // ---------- الهيكل ----------
 var ICON={times:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',today:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',offers:'<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',acc:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',notif:'<path d="M6 8a6 6 0 1112 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 004 0"/>',stops:'<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',inbox:'<path d="M3 13l2-8h14l2 8M3 13v6h18v-6M3 13h5l1 2h6l1-2h5"/>',pay:'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h3"/>',contact:'<path d="M21 12a8 8 0 01-11.5 7.2L4 20l1-4.5A8 8 0 1121 12z"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 00-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 00-2-1.2L14 3h-4l-.6 2.7a7 7 0 00-2 1.2l-2.3-1-2 3.4 2 1.5a7 7 0 000 2.4l-2 1.5 2 3.4 2.3-1a7 7 0 002 1.2L10 21h4l.6-2.7a7 7 0 002-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z"/>'};
 ICON.home='<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>';ICON.more='<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>';ICON.chart='<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>';ICON.cap='<path d="M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5"/>';ICON.user='<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/>';
-var TITLES={home:'الرئيسية',times:'الأفواج وأوقاتها',offers:'الخصومات والعروض',pay:'المدفوعات',contact:'التواصل',stops:'طلبات التوقف',acc:'حسابات CCP',notif:'الإشعارات',settings:'الإعدادات'};
+var TITLES={home:'الرئيسية',times:'الأفواج وأوقاتها',offers:'الخصومات والعروض',pay:'المدفوعات',contact:'التواصل',stops:'طلبات التوقف',acc:'حسابات CCP',team:'الفريق والحسابات',notif:'الإشعارات',settings:'الإعدادات'};
 /** التنقل بحسب الدور: أربعة تبويبات ثابتة و«المزيد». المدير يملك كل الصلاحيات. */
 function navFor(){
   var r=STAFF&&STAFF.role;
   var T={home:'الرئيسية',times:'الأفواج',pay:'المدفوعات',contact:'التواصل',stops:'التوقف',acc:'الحسابات'};
   var tabs={admin:['home','times','pay','contact'],support:['home','times','contact','stops'],finance:['home','pay','acc'],teacher:['home','times']}[r]||['home','times','pay','contact'];
   var more={
-   admin:[['العمليات',[['stops','طلبات التوقف']]],['الفريق',[['cap','الأساتذة والتوظيف','قريبا']]],['المالية والأداء',[['chart','التقارير والمؤشرات','قريبا'],['acc','حسابات CCP']]],['الإعدادات',[['offers','الخصومات والعروض'],['notif','الإشعارات'],['settings','الإعدادات']]]],
+   admin:[['العمليات',[['stops','طلبات التوقف']]],['الفريق',[['team','الفريق والحسابات']]],['المالية والأداء',[['chart','التقارير والمؤشرات','قريبا'],['acc','حسابات CCP']]],['الإعدادات',[['offers','الخصومات والعروض'],['notif','الإشعارات'],['settings','الإعدادات']]]],
    support:[['أدوات',[['pay','المدفوعات']]]],
    finance:[['أدوات',[['offers','الخصومات والعروض']]]],
    teacher:[]}[r]||[];
@@ -185,7 +185,7 @@ function renderNav(){
 function moreSheet(groups){
   ask(groups.map(function(g){return '<div class="mute" style="font-weight:800;margin:10px 2px 6px">'+esc(g[0])+'</div>'+g[1].map(function(i){var soon=!!i[2];return '<button class="mi" data-g="'+i[0]+'"'+(soon?' disabled':'')+'><svg viewBox="0 0 24 24">'+(ICON[i[0]]||'')+'</svg>'+esc(i[1])+(soon?'<em>'+esc(i[2])+'</em>':'')+'</button>'}).join('')}).join(''),function(m){
     Array.prototype.forEach.call(m.querySelectorAll('[data-g]:not([disabled])'),function(b){b.onclick=function(){closeModal();go(b.getAttribute('data-g'))}})})}
-function go(t){VIEWS={home:vHome,offers:vOffers,pay:vPay,contact:vContact,stops:vStops,times:vTimes,acc:vAcc,notif:vNotif,settings:vSettings};if(t==='inbox'||t==='today')t='home';TAB=t;var f={home:vHome,offers:vOffers,pay:vPay,contact:vContact,stops:vStops,times:vTimes,acc:vAcc,notif:vNotif,settings:vSettings}[t];$('title').textContent=TITLES[t]||'';renderNav();$('view').innerHTML='<div class="skl"><i></i><i></i><i></i><i></i></div>';window.scrollTo(0,0);f()}
+function go(t){VIEWS={home:vHome,offers:vOffers,pay:vPay,contact:vContact,stops:vStops,times:vTimes,acc:vAcc,team:vTeam,notif:vNotif,settings:vSettings};if(t==='inbox'||t==='today')t='home';TAB=t;var f={home:vHome,offers:vOffers,pay:vPay,contact:vContact,stops:vStops,times:vTimes,acc:vAcc,team:vTeam,notif:vNotif,settings:vSettings}[t];$('title').textContent=TITLES[t]||'';renderNav();$('view').innerHTML='<div class="skl"><i></i><i></i><i></i><i></i></div>';window.scrollTo(0,0);f()}
 function start(){
   if(DEMO)BEV='تجريبي';else if(!BEV&&CFG.apiUrl)fetch(CFG.apiUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'ping'})}).then(function(r){return r.json()}).then(function(j){BEV=(j&&j.version)||''}).catch(function(){});
   $('login').classList.add('hidden');$('app').classList.remove('hidden');$('who').textContent=(STAFF&&STAFF.name)||'';
@@ -460,6 +460,32 @@ function vSettings(){
       var ch={};Array.prototype.forEach.call($('view').querySelectorAll('[data-k]'),function(e){var v=e.getAttribute('data-b')?(e.checked?'1':'0'):e.value;if(v!==e.getAttribute('data-d'))ch[e.getAttribute('data-k')]=v});
       if(!Object.keys(ch).length)return toast('لا توجد تغييرات');
       api('staff_settings_set',{changes:ch}).then(function(r){toast('تم الحفظ ('+r.saved+')');vSettings()},fail)};
+  },fail)
+}
+
+// ---------- الفريق والحسابات ----------
+function vTeam(){
+  api('staff_team_list').then(function(r){
+    var roles=r.roles;
+    function inviteMsg(x){return 'السلام عليكم '+x.name+'،\nتم إنشاء حسابك في لوحة BTL بصفة «'+x.role_label+'».\nادخل من الرابط: '+r.link+'\nواضغط «الدخول بحساب Google» بالبريد: '+x.email}
+    function showInvite(x){var m=inviteMsg(x);ask('<h3 style="margin:0 0 8px">دعوة '+esc(x.name)+'</h3><p class="mute" style="margin:0 0 8px">انسخ الرسالة وأرسلها له (واتساب أو تلغرام). يدخل بحساب Google نفسه الذي كتبته.</p><textarea id="im" readonly style="min-height:130px">'+esc(m)+'</textarea><div class="btns" style="margin-top:10px"><button class="btn" id="ic">نسخ الرسالة</button><a class="btn sec" id="iw" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(m)+'">إرسال عبر واتساب</a><button class="btn sec" id="ix">إغلاق</button></div>',function(){
+      $('ix').onclick=closeModal;$('ic').onclick=function(){var t=$('im');t.select();try{navigator.clipboard.writeText(m)}catch(e){document.execCommand('copy')}$('ic').textContent='تم النسخ ✓'}})}
+    function form(x){x=x||{active:true,role:'teacher'};
+      var ro=Object.keys(roles).map(function(k){return '<option value="'+k+'"'+(x.role===k?' selected':'')+'>'+esc(roles[k])+'</option>'}).join('');
+      var to='<option value="">أستاذ جديد (يُنشأ له سجل)</option>'+(x.teacher?'<option value="'+esc(x.teacher.teacher_id)+'" selected>'+esc(x.teacher.name)+' (الحالي)</option>':'')+r.teachers.map(function(t){return '<option value="'+esc(t.teacher_id)+'">'+esc(t.name)+'</option>'}).join('');
+      var ao='<option value="">— بلا حساب —</option>'+r.accounts.filter(function(a){return !a.holder_staff_id||(x.account&&a.account_id===x.account.account_id)}).map(function(a){return '<option value="'+esc(a.account_id)+'"'+(x.account&&a.account_id===x.account.account_id?' selected':'')+'>'+esc(a.label)+'</option>'}).join('');
+      return '<h3 style="margin:0">'+(x.staff_id?'تعديل الحساب':'إضافة عضو جديد')+'</h3><div id="terr"></div><label class="mute">الاسم</label><input id="tn" value="'+esc(x.name||'')+'"><label class="mute">بريد Google (يدخل به)</label><input id="te" class="ltr" inputmode="email" value="'+esc(x.email||'')+'" placeholder="name@gmail.com"><label class="mute">الدور</label><select id="tr">'+ro+'</select><div id="tt"><label class="mute">سجل الأستاذ</label><select id="tp">'+to+'</select><div id="tnw"><label class="mute">اللغات (EN أو FR أو EN,FR)</label><input id="tl" class="ltr" placeholder="EN"><label class="mute">رقم الهاتف</label><input id="tph" class="ltr" inputmode="tel"></div></div><div id="tf"><label class="mute">حساب CCP الذي يديره</label><select id="ta">'+ao+'</select></div><div class="brow"><span>الحساب مفعّل</span><label class="sw"><input type="checkbox" id="tac"'+(x.active?' checked':'')+'><span class="sl"></span></label></div><div class="btns" style="margin-top:12px"><button class="btn" id="ts">حفظ</button><button class="btn sec" id="tc">إلغاء</button></div>'}
+    function open_(x){ask(form(x),function(m){
+      function sync(){var rl=m.querySelector('#tr').value;m.querySelector('#tt').style.display=rl==='teacher'?'':'none';m.querySelector('#tf').style.display=rl==='finance'?'':'none';m.querySelector('#tnw').style.display=m.querySelector('#tp').value?'none':''}
+      m.querySelector('#tr').onchange=sync;m.querySelector('#tp').onchange=sync;sync();m.querySelector('#tc').onclick=closeModal;
+      m.querySelector('#ts').onclick=function(){var rl=m.querySelector('#tr').value,d={staff_id:x&&x.staff_id,name:m.querySelector('#tn').value,email:m.querySelector('#te').value,role:rl,active:m.querySelector('#tac').checked};
+        if(rl==='teacher'){var tp=m.querySelector('#tp').value;if(tp)d.teacher_id=tp;else d.teacher_new={languages:m.querySelector('#tl').value,phone:m.querySelector('#tph').value}}
+        if(rl==='finance')d.account_id=m.querySelector('#ta').value;
+        busy(true);api('staff_team_save',d).then(function(o){busy(false);closeModal();toast('تم الحفظ');vTeam();if(o.created)setTimeout(function(){showInvite(o.staff)},200)},function(e){busy(false);m.querySelector('#terr').innerHTML='<div class="card" style="border-color:var(--bad);color:var(--bad)">'+esc(ERR[e&&e.code]||'تعذر الحفظ، تحقق من اتصالك بالإنترنت وحاول مجددا')+'</div>'})}})}
+    $('view').innerHTML='<p class="mute">أنشئ حساب أي عضو (أستاذ، دعم، مالية، مدير) ثم أرسل له الدعوة. الإيقاف لا يحذف الحساب.</p><div class="btns"><button class="btn" id="tw">إضافة عضو جديد</button></div>'+r.staff.map(function(x,i){return '<div class="card"><div class="row"><div><b>'+esc(x.name)+'</b><div class="mute ltr" style="text-align:right">'+esc(x.email)+'</div></div><span class="tag">'+esc(x.role_label)+'</span></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">'+(x.teacher?'<span class="tag">أستاذ: '+esc(x.teacher.name)+'</span>':'')+(x.account?'<span class="tag">يدير: '+esc(x.account.label)+'</span>':'')+(x.active?'':'<span class="tag" style="color:var(--bad)">موقوف</span>')+'</div><div class="btns"><button class="btn sec" data-e="'+i+'">تعديل</button><button class="btn sec" data-v="'+i+'">إرسال الدعوة</button></div></div>'}).join('');
+    $('tw').onclick=function(){open_(null)};
+    Array.prototype.forEach.call($('view').querySelectorAll('[data-e]'),function(b){b.onclick=function(){open_(r.staff[+b.getAttribute('data-e')])}});
+    Array.prototype.forEach.call($('view').querySelectorAll('[data-v]'),function(b){b.onclick=function(){showInvite(r.staff[+b.getAttribute('data-v')])}});
   },fail)
 }
 

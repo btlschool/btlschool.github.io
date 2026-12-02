@@ -51,6 +51,8 @@ function h(action,data){
  case 'staff_notif_list':return {rules:[{event:'pay_ok',label:'تأكيد الدفع',desc:'يصل المشترك عند تأكيد دفعه',aud:'user',aud_label:'للمشتركين',enabled:true,push:true,tg:true,title:'تم تأكيد دفعك',body:'مرحبا {name}، تم تأكيد اشتراكك.',timing:null}],vars:['name','group'],quiet:{from:22,to:7}};
  case 'staff_user_find':return [{id:'u1',name:'Amine Bouzid',phone:'0555123456',telegram:'123'}];
  case 'staff_kpis':return {reg_week:18,reg_target:25,revenue_month:148000,revenue_target:200000,conv:9,conv_target:15};
+ case 'staff_team_list':return {link:'https://btlschool.github.io/admin.html',roles:{admin:'مدير',support:'دعم وتواصل',finance:'مالية (صاحب حساب)',teacher:'أستاذ'},staff:[{staff_id:'s1',name:'إسلام',email:'islam@gmail.com',role:'admin',role_label:'مدير',active:true,teacher:null,account:null},{staff_id:'s2',name:'Sara T',email:'sara@gmail.com',role:'teacher',role_label:'أستاذ',active:true,teacher:{teacher_id:'t1',name:'Sara T'},account:null},{staff_id:'s3',name:'عمر',email:'omar@gmail.com',role:'finance',role_label:'مالية (صاحب حساب)',active:true,teacher:null,account:{account_id:'a1',label:'CCP عمر'}}],teachers:[{teacher_id:'t5',name:'Karim'}],accounts:[{account_id:'a1',label:'CCP عمر',holder_staff_id:'s3'},{account_id:'a2',label:'CCP ياسين',holder_staff_id:''}]};
+ case 'staff_team_save':return {created:true,staff:{staff_id:'s9',name:data.name||'جديد',email:data.email||'x@x.com',role:'teacher',role_label:'أستاذ',active:true,teacher:null,account:null}};
  case 'staff_reset_data':return {ok:true,backup_url:'#',backup_name:'BTL backup (demo)',counts:{Users:12,Tests:20},groups:false};
  case 'staff_logout':return {};
  default:return {saved:0,sent:0,posted:false,reason:'demo'}}}
