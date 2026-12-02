@@ -76,14 +76,14 @@ details{background:#fff;border:1px solid var(--line);border-radius:14px;margin-b
 (function(){
 'use strict';
 var DEMO=!!(window.BTLDEMO&&BTLDEMO.on),CFG=window.BTL_CONFIG||{},TOK='',STAFF=null,TAB='inbox',INBOX=null;
-var ERR={bad_ccp:'رقم CCP غير صالح (أرقام فقط)',bad_rip:'RIP يجب أن يكون 20 رقما',account_exists:'هذا الحساب مسجل من قبل',last_active_account:'لا يمكن إيقاف آخر حساب مفعّل',bad_value:'قيمة غير صالحة',unauthorized:'انتهت الجلسة، سجّل الدخول من جديد',forbidden:'لا تملك صلاحية هذا الإجراء',bad_credentials:'هذا الحساب غير معتمد في الإدارة',not_found:'العنصر غير موجود أو أُغلق',not_allowed:'تمت معالجته من إداري آخر',note_required:'اكتب سبب الرفض',telegram_not_linked:'حساب تلغرام غير مربوط، استخدم واتساب',bad_value:'قيمة غير صالحة',auth_not_ready:'تسجيل الدخول غير مهيأ بعد',rate_limited:'محاولات كثيرة، انتظر قليلا',maintenance:'المنصة في الصيانة',network:'تعذر الاتصال، تحقق من الشبكة'};
+var ERR={reset_locked:'التصفير مقفل. فعّله من الإعدادات ثم «تصفير البيانات» (القيمة 1)',bad_confirm:'العبارة غير مطابقة',backup_failed:'تعذر إنشاء النسخة الاحتياطية فلم يُمسح شيء. حاول مجددا',bad_ccp:'رقم CCP غير صالح (أرقام فقط)',bad_rip:'RIP يجب أن يكون 20 رقما',account_exists:'هذا الحساب مسجل من قبل',last_active_account:'لا يمكن إيقاف آخر حساب مفعّل',bad_value:'قيمة غير صالحة',unauthorized:'انتهت الجلسة، سجّل الدخول من جديد',forbidden:'لا تملك صلاحية هذا الإجراء',bad_credentials:'هذا الحساب غير معتمد في الإدارة',not_found:'العنصر غير موجود أو أُغلق',not_allowed:'تمت معالجته من إداري آخر',note_required:'اكتب سبب الرفض',telegram_not_linked:'حساب تلغرام غير مربوط، استخدم واتساب',bad_value:'قيمة غير صالحة',auth_not_ready:'تسجيل الدخول غير مهيأ بعد',rate_limited:'محاولات كثيرة، انتظر قليلا',maintenance:'المنصة في الصيانة',network:'تعذر الاتصال، تحقق من الشبكة'};
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function da(s){return '<span class="amt">'+esc(String(s).replace(/ /g,' '))+' DA</span>'}
 function store(k,v){try{if(v===undefined)return sessionStorage.getItem(k);if(v===null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v)}catch(e){return null}}
 function toast(m,bad){var t=$('toast');t.textContent=m;t.className=bad?'err':'';clearTimeout(toast.h);toast.h=setTimeout(function(){t.className='hidden'},3200)}
 function busy(on){$('ov').classList.toggle('hidden',!on)}
-var FE_VER='2026.11.30.4',BEV='',LAST=null,BATCH=[];
+var FE_VER='2026.12.02.1',BEV='',LAST=null,BATCH=[];
 var READ_={staff_inbox:1,staff_schedule_board:1,staff_payment_list:1,staff_outreach_list:1,staff_stops_list:1,staff_accounts_list:1,staff_settings_get:1,staff_notif_list:1,staff_src_stats:1,staff_kpis:1,staff_avail_missing:1},CACHE={};
 function persist(){try{store('cache',JSON.stringify(CACHE))}catch(e){}}
 function restoreCache(){try{var c=JSON.parse(store('cache')||'{}');if(c&&typeof c==='object')CACHE=c}catch(e){CACHE={}}}
@@ -451,13 +451,28 @@ function vSettings(){
     var h=groups.map(function(g,gi){return '<details'+(gi===0?' open':'')+'><summary>'+esc(g.title)+'</summary>'+g.items.map(function(it){
       var f=it.kind==='json'?'<textarea data-k="'+esc(it.key)+'" data-d="'+esc(it.value)+'">'+esc(it.value)+'</textarea>':'<input data-k="'+esc(it.key)+'" data-d="'+esc(it.value)+'" class="'+(it.kind==='number'?'ltr':'')+'" '+(it.kind==='number'?'inputmode="decimal"':'')+' value="'+esc(it.value)+'">';
       return '<label>'+esc(it.label)+'</label>'+f}).join('')+'<div style="height:12px"></div></details>'}).join('');
-    $('view').innerHTML=h+'<div class="btns"><button class="btn" id="save">حفظ التغييرات</button></div>';
+    var dz=(STAFF&&STAFF.role)==='admin'?'<div class="card" style="border-color:var(--bad);margin-top:14px"><b style="color:var(--bad)">تصفير البيانات</b><p class="mute" style="margin:6px 0 10px">يمسح كل المشاركين والاختبارات والطلبات والمدفوعات والسجل المالي ويُبقي الإعدادات والموظفين والأساتذة وحسابات الدفع وبنك الأسئلة. تُحفظ نسخة احتياطية كاملة في Drive قبل المسح، ويُقفل الزر بعد الاستعمال.</p><button class="btn bad" id="rst">تصفير البيانات…</button></div>':'';
+    $('view').innerHTML=h+'<div class="btns"><button class="btn" id="save">حفظ التغييرات</button></div>'+dz;
+    if($('rst'))$('rst').onclick=resetAsk;
     $('save').onclick=function(){
       var ch={};Array.prototype.forEach.call($('view').querySelectorAll('[data-k]'),function(e){if(e.value!==e.getAttribute('data-d'))ch[e.getAttribute('data-k')]=e.value});
       if(!Object.keys(ch).length)return toast('لا توجد تغييرات');
       api('staff_settings_set',{changes:ch}).then(function(r){toast('تم الحفظ ('+r.saved+')');vSettings()},fail)};
   },fail)
 }
+
+function resetAsk(){
+  ask('<h3 style="margin:0 0 8px;color:var(--bad)">تصفير البيانات</h3><div id="rerr"></div><p class="mute" style="margin:0 0 10px">لا يمكن التراجع من التطبيق (النسخة الاحتياطية في Drive فقط). اكتب العبارة التالية للتأكيد:</p><b dir="rtl" style="display:block;margin-bottom:6px">تصفير البيانات</b><input id="rph" autocomplete="off" placeholder="اكتب العبارة هنا"><label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="rgr" style="width:auto"> امسح الأفواج أيضا</label><div class="btns" style="margin-top:12px"><button class="btn bad" id="rgo" disabled>تصفير الآن</button><button class="btn sec" id="rno">إلغاء</button></div>',function(){
+    $('rno').onclick=closeModal;
+    $('rph').oninput=function(){$('rgo').disabled=this.value.trim()!=='تصفير البيانات'};
+    $('rgo').onclick=function(){
+      busy(true);$('rgo').disabled=true;
+      api('staff_reset_data',{confirm:$('rph').value.trim(),groups:$('rgr').checked}).then(function(r){
+        busy(false);CACHE={};store('cache',null);
+        var n=0;Object.keys(r.counts||{}).forEach(function(k){n+=r.counts[k]});
+        $('mbody').innerHTML='<h3 style="margin:0 0 8px;color:var(--ok)">تم التصفير</h3><p>مُسح '+n+' صفا. النسخة الاحتياطية: <a href="'+esc(r.backup_url)+'" target="_blank" rel="noopener">'+esc(r.backup_name)+'</a></p><p class="mute">أُقفل زر التصفير تلقائيا.</p><div class="btns"><button class="btn" id="rok">حسنا</button></div>';
+        $('rok').onclick=function(){closeModal();go('home')}
+      },function(e){busy(false);$('rgo').disabled=false;$('rerr').innerHTML='<div class="card" style="border-color:var(--bad);color:var(--bad)">'+esc(ERR[e&&e.code]||('حدث خطأ، تحقق من اتصالك بالإنترنت وحاول مجددا'+(e&&e.code?' ('+e.code+')':'')))+'</div>'})}})}
 
 // ---------- الإقلاع ----------
 (function(){
