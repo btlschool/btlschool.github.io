@@ -83,7 +83,7 @@ function da(s){return '<span class="amt">'+esc(String(s).replace(/ /g,' '))+' D
 function store(k,v){try{if(v===undefined)return sessionStorage.getItem(k);if(v===null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v)}catch(e){return null}}
 function toast(m,bad){var t=$('toast');t.textContent=m;t.className=bad?'err':'';clearTimeout(toast.h);toast.h=setTimeout(function(){t.className='hidden'},3200)}
 function busy(on){$('ov').classList.toggle('hidden',!on)}
-var FE_VER='2026.12.02.1',BEV='',LAST=null,BATCH=[];
+var FE_VER='2026.12.02.2',BEV='',LAST=null,BATCH=[];
 var READ_={staff_inbox:1,staff_schedule_board:1,staff_payment_list:1,staff_outreach_list:1,staff_stops_list:1,staff_accounts_list:1,staff_settings_get:1,staff_notif_list:1,staff_src_stats:1,staff_kpis:1,staff_avail_missing:1},CACHE={};
 function persist(){try{store('cache',JSON.stringify(CACHE))}catch(e){}}
 function restoreCache(){try{var c=JSON.parse(store('cache')||'{}');if(c&&typeof c==='object')CACHE=c}catch(e){CACHE={}}}
@@ -242,8 +242,8 @@ function vInbox(){
 var TF={language:'',level:'',teacher_id:'',age_group:''},DNM=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 function schTxt(a){return (a||[]).map(function(z){return DNM[z.d]+' <bdi dir="ltr">'+esc(z.t+(z.e?'–'+z.e:''))+'</bdi>'}).join(' · ')}
 function vTimes(){
-  Promise.all([api('staff_schedule_board',TF),api('staff_avail_missing',{},true)]).then(function(r){
-    var b=r[0],ms=r[1].list,isAdmin=STAFF&&STAFF.role==='admin';BOARD=b;var today=new Date().toISOString().slice(0,10),pend=[];b.groups.forEach(function(g){if(g.status==='cancelled'||!g.start_date||g.start_date<today)return;if(!g.ad_open_at)pend.push([g,'open']);if(g.times_set&&!g.ad_launch_at)pend.push([g,'launch'])});
+  var isT=STAFF&&STAFF.role==='teacher';Promise.all([api('staff_schedule_board',TF),isT?Promise.resolve({list:[]}):api('staff_avail_missing',{},true)]).then(function(r){
+    var b=r[0],ms=r[1].list,isAdmin=STAFF&&STAFF.role==='admin';BOARD=b;var today=new Date().toISOString().slice(0,10),pend=[];b.groups.forEach(function(g){if(isT||g.status==='cancelled'||!g.start_date||g.start_date<today)return;if(!g.ad_open_at)pend.push([g,'open']);if(g.times_set&&!g.ad_launch_at)pend.push([g,'launch'])});
     var adp=pend.length?'<div class="card" style="border:2px solid #E5484D"><b>إعلانات بانتظار النشر ('+pend.length+')</b>'+pend.map(function(p){return '<div class="row" style="margin-top:6px"><span><bdi dir="ltr">'+esc(p[0].code)+'</bdi> · '+(p[1]==='open'?'الحصة الافتتاحية':'انطلاق الفوج')+'</span><button class="btn" data-ad="'+esc(p[0].group_id)+'" data-k="'+p[1]+'" style="width:auto;padding:6px 14px">الإعلان</button></div>'}).join('')+'</div>':'';
     var miss=ms.length?'<div class="card" style="border:2px solid #E5484D"><div class="row"><b>لم يحفظوا أوقاتهم ('+ms.length+')</b><button class="btn" id="rm" style="width:auto;padding:6px 14px">ذكّر الجميع</button></div>'+ms.slice(0,8).map(function(m){return '<div class="mute" style="margin-top:4px">'+esc(m.name)+' · <bdi>'+esc(m.group_code)+'</bdi> · <bdi dir="ltr">'+esc(m.phone)+'</bdi></div>'}).join('')+(ms.length>8?'<div class="mute">و'+(ms.length-8)+' آخرون</div>':'')+'</div>':'';
     function paint(){BTLWEEK.init({ask:ask,closeModal:closeModal,busy:busy,toast:toast,timesPick:timesPick,adPick:adPick,lateAsk:lateAsk});$('view').innerHTML=adp+miss+BTLWEEK.html(b,isAdmin);BTLWEEK.bind(paint);
