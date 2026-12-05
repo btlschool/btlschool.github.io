@@ -52,7 +52,9 @@ case 'wallet_dashboard':return {account:{account_id:'a1',label:'CCP عمر',hold
  case 'staff_cash_search':return {items:[{order_id:'o9',payer:'Lina Keddar',lines:[{name:'Lina Keddar',group_code:'EN - A1.1 - DEC26'}],net:1000000,paid:0,remaining:1000000,expires_at:''}]};
  case 'staff_cash_receive':{var am=(data&&data.amount_cents)||1000000;return {payment_id:'pay_demo',receipt_no:'R-000125',amount:am,remaining:1000000-am,paid_all:am>=1000000,receipt:{no:'R-000125',amount:am,remaining:1000000-am,payer:'Lina Keddar',people:['Lina Keddar'],groups:['EN - A1.1 - DEC26'],date:'2026-12-05',receiver:'إسلام الأطرش'}}}
  case 'staff_cash_receipt_save':return {saved:true};
- case 'staff_payment_list':return PAY.slice();
+ case 'staff_pay_follow':return {installments:[{order_id:'o7',payer:'Zakaria Gasmi',lines:[{name:'Zakaria Gasmi',group_code:'EN - A1.1 - DEC26'}],net:1000000,paid:400000,remaining:600000,phone:'+213 550 12 34 56',account:'CCP إسلام',special:false}],waiting:[{order_id:'o8',payer:'Maria Guiza',lines:[{name:'Maria Guiza',group_code:'FR - A2.1 - DEC26'}],net:1000000,paid:0,remaining:1000000,phone:'',account:'CCP عمر',special:false}]};
+ case 'staff_special_price':return {net:700000,remaining:300000};
+ case 'staff_payment_list':return PAY.map(function(x){return Object.assign({amount_cents:x.amount*100},x)});
  case 'staff_payment_receipt':return RC;
  case 'staff_outreach_list':return [
   {id:'o1',kind:'test_link',urgent:true,since:'2026-11-25T09:00:00',requested_by:'سارة',suggested:'wa',person:{name:'Rym Haddad',phone:'0661445566',telegram:''}},
