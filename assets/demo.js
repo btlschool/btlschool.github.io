@@ -39,7 +39,7 @@ case 'wallet_dashboard':return {account:{account_id:'a1',label:'CCP عمر',hold
  case 'staff_import_group_save':return {group_id:'ig2',code:'EN - A1.2 - NOV26'};
  case 'staff_import_enroll':return {results:(data&&data.legacy_ids||[]).map(function(){return {name:'Ahmed Benali',ok:true}}),count:10};
  case 'staff_wage_grid':return {effort_after:6,teachers:[{teacher_id:'t1',name:'Sara T',languages:'en',courses:8,exp_points:0,min_hourly:0,exp_bonus:20000,base:70000},{teacher_id:'t2',name:'Karim B',languages:'fr',courses:3,exp_points:0,min_hourly:0,exp_bonus:7500,base:57500},{teacher_id:'t3',name:'Lina M',languages:'fr,en',courses:20,exp_points:4,min_hourly:0,exp_bonus:60000,base:110000}]};
- case 'wallet_cashbox':return {balance:2550000,rows:[{date:'2026-12-02',kind:'out',category:'wages',label:'Sara T',amount:400000,balance:2550000},{date:'2026-12-01',kind:'out',category:'commission',label:'عمر',amount:150000,balance:2950000},{date:'2026-12-01',kind:'in',category:'fees_adult',label:'Nour E.',amount:3000000,balance:3100000},{date:'2026-09-01',kind:'opening',label:'رصيد افتتاحي',amount:100000,balance:100000}]};
+ case 'wallet_cashbox':return {balance:2550000,rows:[{date:'2026-12-02',kind:'out',category:'wages',label:'Sara T',amount:400000,balance:2550000},{date:'2026-12-01',kind:'out',category:'commission',label:'عمر',amount:150000,balance:2950000},{date:'2026-12-01',kind:'in',method:'cash',category:'fees_adult',label:'Nour E.',amount:3000000,balance:3100000},{date:'2026-09-01',kind:'opening',label:'رصيد افتتاحي',amount:100000,balance:100000}]};
  case 'wallet_expenses':return {wages:[{wage_id:'w1',teacher:'Sara T',amount:400000,status:'approved',approved_at:'2026-12-02T09:00:00'},{wage_id:'w2',teacher:'Karim',amount:250000,status:'paid',paid_at:'2026-12-01T09:00:00',has_receipt:true}]};
  case 'wallet_wage_pay':case 'teacher_wage_request':case 'teacher_wage_confirm':case 'staff_wage_send':case 'staff_wage_decide':case 'staff_wage_resolve':case 'staff_accrual_add':case 'staff_wage_grid_save':case 'staff_deduction_add':case 'staff_account_terms':return {ok:true};
  case 'wallet_wage_receipt':case 'teacher_wage_receipt':return {mime:'image/png',b64:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='};
@@ -49,6 +49,9 @@ case 'wallet_dashboard':return {account:{account_id:'a1',label:'CCP عمر',hold
  case 'staff_schedule_board':return sched(data);
  case 'staff_avail_missing':return {list:[{name:'Nour Eddine',group_code:'EN - A1.2 - JAN27',phone:'0550112233'},{name:'Rym Haddad',group_code:'EN - A1.2 - JAN27',phone:'0661445566'},{name:'Walid T.',group_code:'EN - B2.1 - DEC26',phone:'0770998877'}]};
  case 'staff_group_times':return times(data);
+ case 'staff_cash_search':return {items:[{order_id:'o9',payer:'Lina Keddar',lines:[{name:'Lina Keddar',group_code:'EN - A1.1 - DEC26'}],net:1000000,paid:0,remaining:1000000,expires_at:''}]};
+ case 'staff_cash_receive':{var am=(data&&data.amount_cents)||1000000;return {payment_id:'pay_demo',receipt_no:'R-000125',amount:am,remaining:1000000-am,paid_all:am>=1000000,receipt:{no:'R-000125',amount:am,remaining:1000000-am,payer:'Lina Keddar',people:['Lina Keddar'],groups:['EN - A1.1 - DEC26'],date:'2026-12-05',receiver:'إسلام الأطرش'}}}
+ case 'staff_cash_receipt_save':return {saved:true};
  case 'staff_payment_list':return PAY.slice();
  case 'staff_payment_receipt':return RC;
  case 'staff_outreach_list':return [
