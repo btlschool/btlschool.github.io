@@ -1,0 +1,19 @@
+{
+  "id": "./admin.html",
+  "name": "إدارة BTL",
+  "short_name": "إدارة BTL",
+  "description": "لوحة إدارة مدرسة BTL للفريق",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./admin.html?source=pwa",
+  "scope": "./admin.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F6F5FF",
+  "theme_color": "#1B1740",
+  "icons": [
+    {"src": "assets/icons/admin-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "assets/icons/admin-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "assets/icons/admin-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
