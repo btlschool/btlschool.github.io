@@ -2,7 +2,7 @@
    بيانات وهمية داخل المتصفح فقط، لا اتصال بالباكند ولا كتابة في أي شيت. */
 (function(){
 'use strict';
-var ROLES={admin:{name:'إسلام (مدير)',role:'admin'},support:{name:'سارة (إدارية)',role:'support'},finance:{name:'كريم (مالية)',role:'finance'},teacher:{name:'أ. سمير (أستاذ)',role:'teacher'}};
+var ROLES={admin:{name:'إسلام (مدير)',role:'admin',owner:true},support:{name:'سارة (إدارية)',role:'support'},finance:{name:'كريم (مالية)',role:'finance'},teacher:{name:'أ. سمير (أستاذ)',role:'teacher'}};
 var role='admin';
 function D(d,t,e){return {d:d,t:t,e:e}}
 var T={t1:'أ. سمير',t2:'أ. ليلى',t3:'أ. Karim',t4:'أ. نور'};
@@ -31,8 +31,15 @@ function times(data){var gp=GROUPS.filter(function(x){return x.group_id===data.g
  [[6,'20-22',9,9],[1,'20-22',8,9],[3,'18-20',7,9],[4,'20-22',9,9],[5,'10-12',6,9]].forEach(function(r,i){ranked.push({key:'k'+i,d:r[0],slot:r[1],s:r[1].split('-')[0]+':00',free:r[2],total:r[3],missing:r[2]<r[3]?['Nour E.']:[]})});
  [[0,'16-18',4,9],[2,'14-16',3,9]].forEach(function(r,i){all.push({key:'a'+i,d:r[0],slot:r[1],s:r[1].split('-')[0],free:r[2],total:r[3]})});all=all.concat(ranked);
  return {group:gp,members:gp.members,nosave:[{name:'Nour E.'}],ranked:ranked,all:all}}
+var SBXR=false,SBXP=[['new','p','مشارك جديد','يبدأ من التسجيل والاختبار والدفع، بلا أي بيانات'],['mounir','p','مشارك مشترك في فوج','حصص وحضور ووصل مدفوع'],['sara','p','مشارك طلبه ينتظر الدفع','طلب مجمّد وحساب CCP معروض'],['admin','s','مدير','كل الصلاحيات'],['support','s','دعم','متابعة الدفع والتواصل وطلبات التوقف'],['fin1','s','صاحب حساب CCP (الرئيسي)','استلام نقدي وصندوق وأجور'],['t1','s','أستاذ (فوج جارٍ)','أفواجه وأجره المستحق']].map(function(x){return {key:x[0],group:x[1],label:x[2],desc:x[3]}}),
+ SBXC=[{section:'المشاركون',title:'سجّل ولم يُكمل ملفه الشخصي',tag:'جديد'},{section:'الطلبات والمدفوعات',title:'تقسيط CCP: دفع 60% والباقي ينتظر',tag:'متابعة'},{section:'الأفواج',title:'فوج ممتلئ (3 مقاعد)',tag:'FR - B1.1'}];
+function sbxOv(){return {ready:SBXR,seeded_at:SBXR?'2026-12-05T09:40:00':'',cases:SBXR?SBXC:[],url:'#',personas:SBXP}}
 function h(action,data){
  switch(action){
+ case 'staff_owner_overview':return sbxOv();
+ case 'staff_owner_setup':SBXR=true;return sbxOv();
+ case 'staff_owner_seed':SBXR=true;return sbxOv();
+ case 'staff_owner_enter':var rm={admin:'admin',support:'support',fin1:'finance',t1:'teacher'}[data.persona];if(rm){role=rm;return {kind:'staff',label:(SBXP.filter(function(p){return p.key===data.persona})[0]||{}).label,token:'s'+new Array(64).join('a'),staff:ROLES[rm]}}return {kind:'user',label:'مشارك',token:'s'+new Array(64).join('a')};
 case 'wallet_dashboard':return {account:{account_id:'a1',label:'CCP عمر',holder_name:'عمر'},totals:{opening:100000,income:3000000,commission:150000,wages:400000,other:0,balance:2550000},commission_pct:5,ceiling:0,pending_incomes:2,pending_expenses:1};
  case 'staff_import_overview':return {groups:[{group_id:'ig1',code:'EN - A1.1 - NOV26',language:'EN',level:'A1.1',age_group:'adult',teacher_id:'t1',teacher:'أ. سمير',start_date:'2026-11-08',held:4,total:24,end_date:'2027-01-24',level_hours:'',session_hours:'',count:9,schedule:[{d:0,t:'18:00'},{d:3,t:'18:00'}],telegram:''}],teachers:[{teacher_id:'t1',name:'أ. سمير'},{teacher_id:'t2',name:'أ. ليلى'}],defaults:{adult:{hours:48,session:2},kids:{hours:36,session:1.5}},languages:['EN','FR'],levels:{adult:['A1.1','A1.2','A2.1','A2.2','B1.1','B1.2','B2.1','B2.2','C1.1','C1.2','C2.1','C2.2'],kids:['K1','K2','K3','K4','K5','K6']}};
  case 'staff_import_search':return {items:[{legacy_id:'31_7',name:'Ahmed Benali',level:'A1.1',season:'2025-2026',language:'EN'},{legacy_id:'31_9',name:'Ahmed Bouzid',level:'',season:'',language:'EN'}]};
